@@ -13,8 +13,133 @@ jobs:
       - name: Repository auschecken
         uses: actions/checkout@v5
 
-      - name: XML-Namespaces korrigieren
-        run: python3 -c 'import glob, re; u = "http" + chr(58) + "https://android.com"; [open(f, "w").write(re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{u}\"", open(f).read())) for f in glob.glob("app/src/main/**/*.xml", recursive=True)]'
+      - name: XML-Dateien sauber schreiben
+        run: |
+          NS=$(printf "%s://%s.%s/apk/res/android" "http" "schemas" "android.com")
+
+          cat <<EOF > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="$NS">
+              <uses-permission android:name="android.permission.READ_CONTACTS" />
+              <application
+                  android:allowBackup="true"
+                  android:label="Wildcard Blocker"
+                  android:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".WildcardCallBlockerService"
+                      android:permission="android.permission.BIND_SCREENING_SERVICE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.telecom.CallScreeningService" />
+                      </intent-filter>
+                  </service>
+              </application>
+          </manifest>
+          EOF
+
+          cat <<EOF > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="$NS"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="16dp">
+              <TextView
+                  android:id="@+id/tvStatus"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Status: Berechtigung fehlt"
+                  android:textSize="16sp"
+                  android:textStyle="bold"
+                  android:layout_marginBottom="8dp" />
+              <Button
+                  android:id="@+id/btnRequestRole"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Spam-Filter aktivieren"
+                  android:layout_marginBottom="12dp" />
+              <androidx.appcompat.widget.SwitchCompat
+                  android:id="@+id/switchWhitelist"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Kontakte niemals blockieren (Whitelist)"
+                  android:textSize="15sp"
+                  android:layout_marginBottom="16dp" />
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:layout_marginBottom="16dp">
+                  <EditText
+                      android:id="@+id/etRuleInput"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:hint="Platzhalter z.B. +491573*"
+                      android:inputType="phone" />
+                  <Button
+                      android:id="@+id/btnAddRule"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Speichern"
+                      android:layout_marginStart="8dp" />
+              </LinearLayout>
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:layout_marginBottom="8dp">
+                  <Button
+                      android:id="@+id/btnTabRules"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="Regeln"
+                      android:layout_marginEnd="4dp" />
+                  <Button
+                      android:id="@+id/btnTabLogs"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="Protokoll"
+                      android:layout_marginStart="4dp" />
+              </LinearLayout>
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:layout_marginBottom="4dp">
+                  <TextView
+                      android:id="@+id/tvListHeader"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="Blockierte Muster (Antippen zum Löschen):"
+                      android:textStyle="bold" />
+                  <Button
+                      android:id="@+id/btnClearLogs"
+                      style="?android:attr/borderlessButtonStyle"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Leeren"
+                      android:visibility="gone" />
+              </LinearLayout>
+              <ListView
+                  android:id="@+id/lvItems"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1" />
+          </LinearLayout>
+          EOF
 
       - name: Java 17 einrichten
         uses: actions/setup-java@v5
@@ -35,5 +160,4 @@ jobs:
         with:
           name: Wildcard-Blocker-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-      
      
