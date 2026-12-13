@@ -55,16 +55,17 @@ object BlocklistManager {
         existing.add(0, entry)
         
         val trimmed = existing.take(50)
-Verwende Code mit Vorsicht.
-prefs.edit().putString(KEY_CALL_LOGS, trimmed.joinToString("\n")).apply()
-}
-fun getBlockedLogs(context: Context): List {
-val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-val raw = prefs.getString(KEY_CALL_LOGS, "") ?: ""
-return if (raw.isEmpty()) emptyList() else raw.split("\n")
-}
-fun clearLogs(context: Context) {
-val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-prefs.edit().remove(KEY_CALL_LOGS).apply()
-}
+        prefs.edit().putString(KEY_CALL_LOGS, trimmed.joinToString("\n")).apply()
+    }
+
+    fun getBlockedLogs(context: Context): List<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_CALL_LOGS, "") ?: ""
+        return if (raw.isEmpty()) emptyList() else raw.split("\n")
+    }
+
+    fun clearLogs(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().remove(KEY_CALL_LOGS).apply()
+    }
 }
