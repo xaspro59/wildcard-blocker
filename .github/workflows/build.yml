@@ -13,6 +13,12 @@ jobs:
       - name: Repository auschecken
         uses: actions/checkout@v5
 
+      - name: XML-Namespaces korrigieren
+        run: |
+    NS=$(printf "%s://%s.%s/apk/res/android" "http" "schemas" "android.com")
+          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"$NS\"|g" app/src/main/AndroidManifest.xml
+          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"$NS\"|g" app/src/main/res/layout/activity_main.xml
+
       - name: Java 17 einrichten
         uses: actions/setup-java@v5
         with:
